@@ -948,9 +948,9 @@
   /* ───────────────────────── 결과별 맞춤 추천 (수익화) ───────────────────────── */
 
   var KLOOK_AID = '147606';
-  function cpSearch(q) {
-    return 'https://www.coupang.com/np/search?q=' + encodeURIComponent(q);
-  }
+  // 쿠팡 파트너스 '간편 링크 만들기'로 발급한 검색결과 단축링크 (AF9565496 추적 적용)
+  var CP_LINK_COUPLE = 'https://link.coupang.com/a/jExu95ZkuO';
+  var CP_LINK_ANNIV = 'https://link.coupang.com/a/jExxjG509s';
 
   // 검증된 클룩 상품 URL만 사용한다 (aid=147606, 이전 블로그 작업에서 착지 확인된 상품 ID).
   var RECO = {
@@ -966,8 +966,8 @@
       ],
       coupangTitle: '커플 선물·기념일 아이템 골라보기',
       coupang: [
-        { label: '커플 선물 추천', url: cpSearch('커플 선물') },
-        { label: '기념일 선물 베스트', url: cpSearch('기념일 선물') }
+        { label: '커플 선물 추천', url: CP_LINK_COUPLE },
+        { label: '기념일 선물 베스트', url: CP_LINK_ANNIV }
       ]
     },
     solo: {
