@@ -210,6 +210,27 @@ button{cursor:pointer}
 .disclosure{margin:9px 2px 0;font-size:11px;line-height:1.6;color:var(--dim)}
 .disc{margin:16px 2px 0;font-size:11.5px;line-height:1.68;color:var(--dim)}
 
+/* ── 맞춤 추천 + 심층 판독 CTA ── */
+.reco-card{margin-top:13px;padding:17px 16px 15px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.reco-sub{margin:2px 0 0;font-size:12px;line-height:1.55;color:var(--dim)}
+.reco-list{display:grid;gap:7px;margin-top:11px}
+.reco-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:13px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink2);text-decoration:none;transition:border-color .2s,background .2s}
+.reco-item:hover{border-color:rgba(255,92,122,.45);background:rgba(255,92,122,.08)}
+.reco-item:focus-visible{outline:2px solid #ffd4dc;outline-offset:2px}
+.reco-item b{display:block;font-size:13.5px;font-weight:800;color:var(--ink);letter-spacing:-0.015em}
+.reco-item .sub{display:block;margin-top:2px;font-size:11px;font-weight:600;color:var(--dim)}
+.reco-item em{flex:none;font-style:normal;font-size:11.5px;font-weight:700;color:var(--rose2);white-space:nowrap}
+.cp-title{margin:14px 0 0;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.cp-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.cp-chip{display:inline-flex;align-items:center;gap:5px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:700;text-decoration:none}
+.cp-chip:hover{border-color:rgba(255,92,122,.45);color:#fff}
+.reco-disclosure{margin:10px 2px 0;font-size:11px;line-height:1.6;color:var(--dim)}
+.gem-cta{display:block;margin-top:13px;padding:18px 16px 16px;border-radius:22px;text-align:center;text-decoration:none;background:linear-gradient(135deg,rgba(255,92,122,.24) 0%,rgba(255,138,91,.15) 100%);border:1px solid rgba(255,92,122,.55);box-shadow:0 20px 44px -24px rgba(255,92,122,.85)}
+.gem-cta:hover{border-color:rgba(255,92,122,.85)}
+.gem-cta:focus-visible{outline:2px solid #ffd4dc;outline-offset:2px}
+.gem-cta b{display:block;font-size:15.5px;font-weight:800;line-height:1.48;letter-spacing:-0.02em;color:#fff}
+.gem-cta small{display:block;margin-top:7px;font-size:11.5px;font-weight:700;color:#ffc9d3}
+
 /* ── modal / toast ── */
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(5,3,8,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .modal-card{width:min(420px,100%);max-height:94vh;overflow:auto;background:#140e1b;border:1px solid var(--line2);border-radius:24px;padding:14px;box-shadow:0 40px 80px -20px rgba(0,0,0,.9)}
@@ -380,6 +401,8 @@ button{cursor:pointer}
   var $ = function (id) { return document.getElementById(id); };
   var state = { mode: 'conv', ctx: 'none', result: null, cardBlob: null, cardBlobUrl: null };
   var SITE = 'https://vforge-signal.vercel.app';
+  // 💎 1:1 심층 판독 상품(크티) 링크 — 상품 등록 후 https://ctee.kr/item/store/XXXXXX 로 교체
+  var CTEE_GEM_URL = 'https://ctee.kr/place/vforge';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -572,6 +595,40 @@ button{cursor:pointer}
       h += '<div class="reply"><p>' + esc(x) + '</p><button type="button" class="cp" data-copy="' + i + '">복사</button></div>';
     });
     h += '</div></div>';
+
+    // 결과 유형별 맞춤 추천 (클룩 · 쿠팡)
+    var reco = TS.recommendationFor ? TS.recommendationFor(r) : null;
+    if (reco) {
+      h += '<div class="card reco-card">';
+      h += '<h3 class="card-title">' + esc(reco.title) + '</h3>';
+      h += '<p class="reco-sub">' + esc(reco.sub) + '</p>';
+      h += '<div class="reco-list">';
+      reco.items.forEach(function (it) {
+        h += '<a class="reco-item" href="' + esc(it.url) + '" target="_blank" rel="noopener sponsored">';
+        h += '<span><b>' + esc(it.label) + '</b><span class="sub">' + esc(it.tag) + '</span></span>';
+        h += '<em>클룩 ↗</em></a>';
+      });
+      h += '</div>';
+      if (reco.coupang && reco.coupang.length) {
+        h += '<p class="cp-title">' + esc(reco.coupangTitle) + '</p>';
+        h += '<div class="cp-row">';
+        reco.coupang.forEach(function (c) {
+          h += '<a class="cp-chip" href="' + esc(c.url) + '" target="_blank" rel="noopener sponsored">' + esc(c.label) + ' ↗</a>';
+        });
+        h += '</div>';
+      }
+      h += '<p class="reco-disclosure">이 링크는 클룩 파트너스 활동의 일환으로, 구매 시 VFORGE에 일정액의 수수료가 지급될 수 있습니다. 예약 가격은 동일합니다.</p>';
+      if (reco.coupang && reco.coupang.length) {
+        h += '<p class="reco-disclosure">쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 제공받습니다.</p>';
+      }
+      h += '</div>';
+    }
+
+    // 💎 1:1 심층 판독 CTA (모든 결과 하단)
+    h += '<a class="gem-cta" href="' + esc(CTEE_GEM_URL) + '" target="_blank" rel="noopener">';
+    h += '<b>💎 내 카톡 대화로 1:1 심층 분석 + 맞춤 답장 5종 받기 (1,900원)</b>';
+    h += '<small>크티에서 바로 신청 · VFORGE가 직접 읽고 답장 5종까지 맞춰드려요</small>';
+    h += '</a>';
 
     $('resultBody').innerHTML = h;
 

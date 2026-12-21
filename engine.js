@@ -945,6 +945,59 @@
     };
   }
 
+  /* ───────────────────────── 결과별 맞춤 추천 (수익화) ───────────────────────── */
+
+  var KLOOK_AID = '147606';
+  function cpSearch(q) {
+    return 'https://www.coupang.com/np/search?q=' + encodeURIComponent(q);
+  }
+
+  // 검증된 클룩 상품 URL만 사용한다 (aid=147606, 이전 블로그 작업에서 착지 확인된 상품 ID).
+  var RECO = {
+    date: {
+      key: 'date',
+      title: '이 기세, 다음 데이트 코스로 이어가기',
+      sub: 'VFORGE가 직접 확인한 클룩 티켓만 골랐어',
+      items: [
+        { label: '도쿄 시부야 스카이 전망대', tag: '도쿄 · 야경 데이트', url: 'https://www.klook.com/ko/activity/70672-shibuya-sky-tokyo/?aid=' + KLOOK_AID },
+        { label: '유니버설 스튜디오 재팬 1일권', tag: '오사카 · 테마파크 데이트', url: 'https://www.klook.com/ko/activity/46604-universal-studios-japan-e-ticket-osaka-qr-code-direct-entry/?aid=' + KLOOK_AID },
+        { label: '오키나와 츄라우미 수족관', tag: '오키나와 · 아쿠아리움', url: 'https://www.klook.com/ko/activity/1421-churaumi-aquarium-okinawa/?aid=' + KLOOK_AID },
+        { label: '제주 아쿠아플라넷 입장권', tag: '제주 · 아쿠아리움', url: 'https://www.klook.com/ko/activity/75080-aqua-planet-jeju/?aid=' + KLOOK_AID }
+      ],
+      coupangTitle: '커플 선물·기념일 아이템 골라보기',
+      coupang: [
+        { label: '커플 선물 추천', url: cpSearch('커플 선물') },
+        { label: '기념일 선물 베스트', url: cpSearch('기념일 선물') }
+      ]
+    },
+    solo: {
+      key: 'solo',
+      title: '이럴 땐 기분전환 겸 혼자 떠나보자',
+      sub: 'VFORGE가 직접 확인한 클룩 티켓만 골랐어',
+      items: [
+        { label: '후쿠오카 베푸 온천·유후인 1일 투어', tag: '후쿠오카 · 온천 힐링', url: 'https://www.klook.com/ko/activity/95611-beppu-onsen-yufuin-one-day-tour-fukuoka/?aid=' + KLOOK_AID },
+        { label: '홋카이도 비에이·후라노 버스 투어', tag: '홋카이도 · 혼자 여행', url: 'https://www.klook.com/ko/activity/79432-japan-hokkaido-biei-furano-bus-tour/?aid=' + KLOOK_AID },
+        { label: '다낭 바나힐 입장권', tag: '다낭 · 리프레시', url: 'https://www.klook.com/ko/activity/13283-ba-na-hills-ticket-da-nang/?aid=' + KLOOK_AID },
+        { label: '타이베이 101 전망대', tag: '타이베이 · 기분전환', url: 'https://www.klook.com/ko/activity/1659-taipei-101-taipei/?aid=' + KLOOK_AID }
+      ],
+      coupangTitle: null,
+      coupang: null
+    }
+  };
+
+  // 썸·호감 계열 → 데이트/커플 추천, 식음·중립·어장 계열 → 기분전환 혼자 여행 추천
+  var RECO_BY_TYPE = {
+    sure: 'date', straight: 'date', pushpull: 'date', incoming: 'date',
+    quiet: 'date', s_straight: 'date', s_waiting: 'date', s_shy: 'date',
+    cold: 'solo', ghost: 'solo', neutral: 'solo', fish: 'solo', buddy: 'solo', notenough: 'solo',
+    s_wall: 'solo', s_bait: 'solo', s_busy: 'solo'
+  };
+
+  function recommendationFor(r) {
+    if (!r || !r.typeId) return null;
+    return RECO[RECO_BY_TYPE[r.typeId] || 'solo'];
+  }
+
   /* ───────────────────────── 공유 텍스트 ───────────────────────── */
 
   function buildShareText(r, url) {
@@ -982,7 +1035,10 @@
     detectMeAlias: detectMeAlias,
     analyzeConversation: analyzeConversation,
     analyzeSingle: analyzeSingle,
+    recommendationFor: recommendationFor,
     buildShareText: buildShareText,
+    RECO: RECO,
+    RECO_BY_TYPE: RECO_BY_TYPE,
     TYPES: TYPES,
     SINGLE_TYPES: SINGLE_TYPES,
     _internals: {
