@@ -1,7 +1,7 @@
 /* VFORGE 톡시그널 — Service Worker (오프라인 / 홈 화면 설치 요건)
  * 앱 셸은 캐시에서 먼저 열고(오프라인 OK), 온라인일 때는 최신 index.html 을 받아 캐시를 갱신한다.
  */
-const CACHE = 'vforge-signal-v1';
+const CACHE = 'vforge-signal-v2';
 const SHELL = [
   '/',
   '/index.html',
