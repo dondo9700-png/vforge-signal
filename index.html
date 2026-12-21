@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VFORGE 톡시그널 — 카톡 썸·연애 시그널 판독기</title>
+<meta name="description" content="카톡 대화 붙여넣고 3초 만에 호감도·밀당 지수·관계 유형·다음 답장까지 판독. 대화는 서버로 전송되지 않고 내 브라우저 안에서만 분석해요. VFORGE 만의 무료 도구.">
+<meta name="theme-color" content="#0b0810">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VFORGE 톡시그널">
+<meta property="og:title" content="VFORGE 톡시그널 — 카톡 시그널 판독기">
+<meta property="og:description" content="읽씹인지 썸인지 헷갈릴 때. 카톡 대화 붙여넣고 호감도·관계 유형·다음 답장까지 3초 만에 판독.">
+<meta property="og:url" content="https://vforge-signal.vercel.app/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0810'/%3E%3Cpath d='M32 50C32 50 13 39 13 25.5C13 18.6 18.2 14 23.8 14C27.5 14 30.4 16 32 19C33.6 16 36.5 14 40.2 14C45.8 14 51 18.6 51 25.5C51 39 32 50 32 50Z' fill='%23ff5c7a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#0b0810;
+  --bg2:#120c18;
+  --surface:rgba(255,255,255,.045);
+  --surface2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.09);
+  --line2:rgba(255,255,255,.15);
+  --ink:#f8f3f6;
+  --ink2:#cfc2ce;
+  --muted:#a294a8;
+  --dim:#7d6f83;
+  --rose:#ff5c7a;
+  --rose2:#ff8fa3;
+  --coral:#ff8a5b;
+  --mint:#6ee7c8;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
+  --num:"Pretendard Variable",Pretendard,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:15px;line-height:1.5;letter-spacing:-0.01em;
+  -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
+}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+[hidden]{display:none !important}
+::selection{background:rgba(255,92,122,.35)}
+
+/* ── ambient background ── */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 0%,#150d1c 0%,var(--bg) 55%)}
+.bg .glow{position:absolute;border-radius:50%;filter:blur(30px)}
+.bg .g1{width:560px;height:560px;top:-200px;right:-160px;background:radial-gradient(closest-side,rgba(255,92,122,.30),transparent 72%)}
+.bg .g2{width:520px;height:520px;bottom:-220px;left:-180px;background:radial-gradient(closest-side,rgba(255,138,91,.17),transparent 72%)}
+.bg .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(80% 55% at 50% 20%,#000 0%,transparent 78%);mask-image:radial-gradient(80% 55% at 50% 20%,#000 0%,transparent 78%)}
+
+.wrap{width:100%;max-width:600px;margin:0 auto;padding:0 18px}
+
+/* ── header ── */
+.top{padding:18px 0 4px}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:none;border:0;padding:0}
+.brand-v{font-family:var(--num);font-weight:800;font-size:13.5px;letter-spacing:.14em}
+.brand-dot{width:5px;height:5px;border-radius:50%;background:var(--rose);box-shadow:0 0 12px rgba(255,92,122,.9)}
+.brand-name{font-weight:800;font-size:16.5px;letter-spacing:-0.02em}
+.tool-badge{font-size:11.5px;font-weight:700;color:#ffc4cf;border:1px solid rgba(255,92,122,.42);background:rgba(255,92,122,.10);padding:6px 10px;border-radius:999px;white-space:nowrap;letter-spacing:.01em}
+
+/* ── hero ── */
+.hero{padding:30px 4px 22px}
+.kicker{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12.5px;font-weight:800;color:var(--rose2);letter-spacing:.03em}
+.kicker::before{content:"";width:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--rose),var(--coral))}
+.hero h1{margin:12px 0 14px;font-size:clamp(31px,8.6vw,43px);line-height:1.22;font-weight:800;letter-spacing:-0.04em}
+.hero h1 em{font-style:normal;color:var(--rose);background:linear-gradient(transparent 64%,rgba(255,92,122,.26) 64%,rgba(255,92,122,.26) 92%,transparent 92%);padding:0 2px}
+.lede{margin:0;color:var(--ink2);font-size:15px;line-height:1.68;max-width:29em;word-break:keep-all}
+.trust{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding:0}
+.trust li{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.03);padding:6px 10px;border-radius:999px}
+.trust li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--mint);opacity:.9}
+
+/* ── panel ── */
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.028));border:1px solid var(--line);border-radius:26px;padding:14px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 34px 70px -38px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.05);border-radius:15px;padding:4px}
+.seg-btn{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:13.5px;padding:12px 8px;border-radius:11px;transition:background .25s,color .25s,box-shadow .25s;letter-spacing:-0.01em}
+.seg-btn.is-on{background:linear-gradient(135deg,#ff5c7a 0%,#ff7a5e 100%);color:#fff;box-shadow:0 10px 24px -10px rgba(255,92,122,.85),inset 0 1px 0 rgba(255,255,255,.25)}
+.pane{padding-top:16px}
+.field-label{display:block;margin:0 0 8px 2px;font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:0}
+.field-label.mt{margin-top:14px}
+.opt{font-weight:600;color:var(--dim);font-size:11.5px}
+.ta{display:block;width:100%;min-height:208px;background:#0c0812;border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--ink);font-size:14.5px;line-height:1.62;resize:vertical;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+.ta::placeholder,.inp::placeholder{color:#6f6176}
+.ta:focus,.inp:focus{border-color:rgba(255,92,122,.62);box-shadow:0 0 0 3px rgba(255,92,122,.14)}
+.ta-sm{min-height:64px;height:64px;resize:none;font-size:16px;font-weight:600}
+.inp{display:block;width:100%;background:#0c0812;border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--ink);font-size:14.5px;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+.hint{margin:8px 2px 0;font-size:12px;line-height:1.55;color:var(--dim)}
+.hint b{color:var(--muted);font-weight:700}
+.hint.center{text-align:center;margin-top:10px}
+.row{display:flex;gap:8px;margin-top:14px}
+.row .btn.primary{flex:1}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1;min-width:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:16px;padding:15px 17px;font-size:15px;font-weight:800;letter-spacing:-0.01em;text-decoration:none;transition:transform .15s ease,filter .2s ease,background .2s ease,border-color .2s;user-select:none;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:translateY(1px) scale(.997)}
+.btn:focus-visible{outline:2px solid #ffd4dc;outline-offset:2px}
+.btn.primary{background:linear-gradient(135deg,#ff5c7a 0%,#ff7d5c 100%);color:#fff;box-shadow:0 16px 34px -16px rgba(255,92,122,.9),inset 0 1px 0 rgba(255,255,255,.26)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink2)}
+.btn.ghost:hover{background:rgba(255,255,255,.04)}
+.btn.soft{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink)}
+.btn.soft:hover{background:rgba(255,255,255,.1)}
+.btn.big{width:100%;padding:18px;font-size:16px}
+
+.choice{margin-top:12px;padding:12px 13px;border-radius:14px;background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.3)}
+.choice p{margin:0 0 9px;font-size:13px;color:var(--ink2)}
+.choice p b{color:#ffc4cf}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.055);color:var(--ink2);font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px;transition:background .2s,border-color .2s,color .2s}
+.chip:hover{border-color:rgba(255,92,122,.45)}
+.chip.is-on{background:rgba(255,92,122,.18);border-color:rgba(255,92,122,.6);color:#ffd7de}
+#singleExamples{margin-top:10px}
+#singleExamples .chip{font-size:12.5px;padding:7px 11px;color:var(--muted);font-weight:600}
+.ctx-chips{margin-top:2px}
+
+/* ── samples ── */
+.samples{margin-top:24px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px}
+.sec-head h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-0.02em}
+.sec-head span{font-size:12px;font-weight:600;color:var(--dim)}
+.sample-list{display:grid;gap:8px;margin-top:10px}
+.sample{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:17px;padding:13px 14px;color:var(--ink);transition:transform .18s ease,border-color .2s,background .2s}
+.sample:hover{transform:translateY(-1px);border-color:rgba(255,92,122,.5);background:rgba(255,92,122,.075)}
+.sample:focus-visible{outline:2px solid #ffd4dc;outline-offset:2px}
+.s-idx{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-family:var(--num);font-size:11.5px;font-weight:800;color:var(--rose2);background:rgba(255,92,122,.13);border:1px solid rgba(255,92,122,.3);font-variant-numeric:tabular-nums}
+.s-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.s-txt b{font-size:14.5px;font-weight:800;letter-spacing:-0.02em}
+.s-txt span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-arrow{margin-left:auto;color:var(--dim);font-weight:700}
+
+.privacy-card{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px 15px;border-radius:18px;border:1px dashed rgba(255,255,255,.15);background:rgba(255,255,255,.022)}
+.privacy-card svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--rose2)}
+.privacy-card b{display:block;font-size:13px;font-weight:800;color:var(--ink2)}
+.privacy-card p{margin:3px 0 0;font-size:12px;line-height:1.6;color:var(--dim)}
+
+/* ── result ── */
+.back{border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:700;padding:8px 2px;margin-top:8px}
+.back:hover{color:var(--ink)}
+.result-hero{--tone:#ff5c7a;position:relative;text-align:center;border-radius:28px;padding:22px 18px 18px;border:1px solid var(--line);overflow:hidden;background:radial-gradient(130% 70% at 50% 0%,color-mix(in srgb,var(--tone) 26%,transparent) 0%,transparent 62%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));box-shadow:0 34px 70px -40px rgba(0,0,0,.85)}
+.kicker2{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.09em;color:var(--muted)}
+.gauge{position:relative;width:196px;height:196px;margin:8px auto 2px}
+.gauge svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .trk{stroke:rgba(255,255,255,.085)}
+.gauge .bar{transition:stroke-dashoffset 1.15s cubic-bezier(.2,.72,.2,1)}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge-num{font-family:var(--num);font-size:54px;font-weight:800;line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums}
+.gauge-num small{font-size:22px;font-weight:800;color:var(--muted);margin-left:1px;letter-spacing:0}
+.gauge-label{margin-top:7px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.type-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 15px 8px 13px;border-radius:999px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.15);font-size:15.5px;font-weight:800;letter-spacing:-0.02em}
+.type-badge .em{font-size:18px;line-height:1}
+.verdict{margin:15px auto 0;font-size:18.5px;line-height:1.56;font-weight:800;letter-spacing:-0.025em;max-width:25em;word-break:keep-all;text-wrap:balance}
+.type-desc{margin:10px auto 0;font-size:12.5px;line-height:1.62;color:var(--muted);max-width:28em;word-break:keep-all}
+.quote-box{margin:15px 0 0;padding:13px 15px 14px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid var(--line);text-align:left}
+.quote-box .ql{font-size:10.5px;font-weight:800;letter-spacing:.09em;color:var(--rose2)}
+.quote-box p{margin:6px 0 0;font-size:16px;font-weight:700;line-height:1.55;word-break:break-word}
+.quote-box .tr{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13.5px;font-weight:600;line-height:1.62;color:var(--ink2)}
+.quote-box .tr small{display:block;margin-bottom:3px;font-size:10.5px;font-weight:800;letter-spacing:.09em;color:var(--rose2)}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:16px}
+.mini-stats>div{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:10px 5px;min-width:0}
+.mini-stats b{display:block;font-family:var(--num);font-size:14.5px;font-weight:800;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-stats span{display:block;margin-top:4px;font-size:10.5px;font-weight:700;color:var(--dim)}
+
+.card{margin-top:13px;padding:17px 16px 8px;border-radius:24px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.card-title{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:15px;font-weight:800;letter-spacing:-0.02em}
+.card-title small{font-size:11.5px;font-weight:700;color:var(--dim);letter-spacing:0}
+.ev{display:grid;grid-template-columns:26px 1fr;gap:9px;padding:13px 0;border-top:1px solid rgba(255,255,255,.07)}
+.ev:first-child{border-top:0}
+.ev-i{padding-top:3px;font-family:var(--num);font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--rose2);font-variant-numeric:tabular-nums}
+.ev-kv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.ev-k{font-size:12px;font-weight:700;color:var(--muted)}
+.ev-v{font-size:15px;font-weight:800;letter-spacing:-0.015em}
+.ev-d{margin:5px 0 0;font-size:13px;line-height:1.66;color:var(--ink2);word-break:keep-all}
+.replies{display:grid;gap:8px;margin-top:10px;padding-bottom:10px}
+.reply{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 12px 14px;border-radius:16px;background:#0d0913;border:1px solid var(--line)}
+.reply p{flex:1;margin:0;font-size:14px;line-height:1.56;font-weight:600;word-break:keep-all}
+.reply .cp{flex:none;border:1px solid rgba(255,92,122,.42);background:rgba(255,92,122,.13);color:#ffc9d3;font-size:12px;font-weight:800;padding:7px 10px;border-radius:10px;transition:background .2s}
+.reply .cp:hover{background:rgba(255,92,122,.24)}
+.reply .cp:focus-visible{outline:2px solid #ffd4dc;outline-offset:2px}
+
+.share-wrap{margin-top:16px}
+.share-wrap .row2{margin-top:8px}
+.result-hero,.card,.share-wrap{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.card:nth-of-type(2){animation-delay:.06s}
+.card:nth-of-type(3){animation-delay:.12s}
+.share-wrap{animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ── footer ── */
+.foot{margin-top:46px;padding:26px 0 44px;border-top:1px solid var(--line);background:rgba(0,0,0,.22)}
+.foot-brand{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.foot-brand b{font-family:var(--num);font-weight:800;font-size:13px;letter-spacing:.14em}
+.foot-brand span{font-size:12px;font-weight:700;color:var(--rose2)}
+.foot-desc{margin:0 0 14px;font-size:12.5px;line-height:1.65;color:var(--dim)}
+.foot-links{display:flex;flex-wrap:wrap;gap:7px}
+.foot-links a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2);text-decoration:none;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:9px 12px;border-radius:12px}
+.foot-links a:hover{border-color:rgba(255,92,122,.45);color:#fff}
+.date-box{margin-top:16px;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.date-box h3{margin:0 0 3px;font-size:13.5px;font-weight:800;letter-spacing:-0.02em}
+.date-box p.sub{margin:0 0 8px;font-size:11.5px;color:var(--dim)}
+.klk{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:700;text-decoration:none}
+.klk:hover{border-color:rgba(255,92,122,.45);color:#fff}
+.klk em{font-style:normal;color:var(--dim);font-weight:700;font-size:11.5px;white-space:nowrap}
+.disclosure{margin:9px 2px 0;font-size:11px;line-height:1.6;color:var(--dim)}
+.disc{margin:16px 2px 0;font-size:11.5px;line-height:1.68;color:var(--dim)}
+
+/* ── modal / toast ── */
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(5,3,8,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.modal-card{width:min(420px,100%);max-height:94vh;overflow:auto;background:#140e1b;border:1px solid var(--line2);border-radius:24px;padding:14px;box-shadow:0 40px 80px -20px rgba(0,0,0,.9)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px}
+.modal-head b{font-size:14.5px;font-weight:800}
+.modal-head .x{border:0;background:rgba(255,255,255,.08);color:var(--ink);width:30px;height:30px;border-radius:50%;font-size:13px;line-height:1}
+.modal-img img{display:block;width:100%;border-radius:16px;border:1px solid var(--line)}
+.modal-card .hint{margin-top:9px}
+.modal-card .row2{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:26px;z-index:90;transform:translate(-50%,16px);opacity:0;background:#fff;color:#1b1019;font-size:13px;font-weight:800;padding:11px 16px;border-radius:999px;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);max-width:calc(100vw - 32px);text-align:center}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:640px){
+  .top{padding-top:24px}
+  .hero{padding-top:42px}
+  .panel{padding:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="grid"></span></div>
+
+<header class="top">
+  <div class="wrap top-in">
+    <button class="brand" id="brandHome" type="button" aria-label="VFORGE 톡시그널 처음으로">
+      <span class="brand-v">VFORGE</span><span class="brand-dot"></span><span class="brand-name">톡시그널</span>
+    </button>
+    <span class="tool-badge">VFORGE 만의 도구</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ───── 입력 화면 ───── -->
+  <section id="inputView" class="view">
+    <div class="hero">
+      <p class="kicker">카톡 시그널 판독기</p>
+      <h1>그 사람 마음,<br><em>톡</em>에 다 적혀 있다.</h1>
+      <p class="lede">읽씹인지 썸인지 헷갈릴 때. 대화 붙여넣고 3초면 호감도·관계 유형·다음 답장까지 나와.</p>
+      <ul class="trust">
+        <li>대화 서버 전송 0</li>
+        <li>저장 0</li>
+        <li>무료 · 가입 없음</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="seg" role="tablist" aria-label="판독 모드">
+        <button class="seg-btn is-on" id="tabConv" type="button" role="tab" aria-selected="true" data-mode="conv">대화 통째로 판독</button>
+        <button class="seg-btn" id="tabSingle" type="button" role="tab" aria-selected="false" data-mode="single">한 마디만 판독</button>
+      </div>
+
+      <!-- 대화 모드 -->
+      <div id="paneConv" class="pane" role="tabpanel" aria-labelledby="tabConv">
+        <label class="field-label" for="convInput">카톡 대화 붙여넣기</label>
+        <textarea id="convInput" class="ta" rows="9" spellcheck="false" autocomplete="off" placeholder="오후 9:12, 민지 : 오늘 뭐 해?&#10;오후 9:15, 나 : 그냥 집에 있는데?&#10;&#10;또는&#10;나: 주말에 뭐 해?&#10;상대: ㅇㅇ"></textarea>
+        <p class="hint">카톡에서 복사한 대화 그대로 OK · <b>이름: 메시지</b> 줄도 OK · 길수록 정확해져.</p>
+
+        <div id="convChoice" class="choice" hidden>
+          <p>이 대화에서 <b>'나'</b>는 누구야? 고르면 바로 판독할게.</p>
+          <div id="convChoiceChips" class="chips"></div>
+        </div>
+
+        <div class="row">
+          <button id="convRun" class="btn primary" type="button">시그널 판독하기 <span aria-hidden="true">→</span></button>
+          <button id="convClear" class="btn ghost" type="button">지우기</button>
+        </div>
+      </div>
+
+      <!-- 한 마디 모드 -->
+      <div id="paneSingle" class="pane" role="tabpanel" aria-labelledby="tabSingle" hidden>
+        <label class="field-label" for="singleInput">상대가 보낸 한 마디</label>
+        <textarea id="singleInput" class="ta ta-sm" rows="2" spellcheck="false" autocomplete="off" placeholder="예: ㅇㅇ / 어 바빴어 ㅎㅎ / 보고 싶었어"></textarea>
+        <div class="chips" id="singleExamples" aria-label="한 마디 예시"></div>
+
+        <label class="field-label mt" for="ctxInput">내가 보낸 말 <span class="opt">(선택)</span></label>
+        <input id="ctxInput" class="inp" type="text" autocomplete="off" placeholder="예: 주말에 영화 보러 갈래?">
+
+        <p class="field-label mt">정황 <span class="opt">(선택)</span></p>
+        <div class="chips ctx-chips" id="ctxChips" role="group" aria-label="정황 선택">
+          <button class="chip is-on" type="button" data-ctx="none">그냥</button>
+          <button class="chip" type="button" data-ctx="late">늦은 답장</button>
+          <button class="chip" type="button" data-ctx="after_read">읽씹 후 답장</button>
+          <button class="chip" type="button" data-ctx="first">먼저 온 톡</button>
+        </div>
+
+        <div class="row">
+          <button id="singleRun" class="btn primary" type="button">한 마디 판독하기 <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+
+    <section class="samples" aria-label="샘플 체험">
+      <div class="sec-head"><h2>샘플로 1초 체험</h2><span>복붙 없이 바로</span></div>
+      <div id="sampleList" class="sample-list"></div>
+    </section>
+
+    <section class="privacy-card" aria-label="개인정보 안내">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 7.7-1.4"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <div>
+        <b>대화는 이 기기 밖으로 안 나가.</b>
+        <p>서버 전송도, 저장도, 로그인도 없어. 판독은 전부 지금 이 브라우저 안에서만 돌고, 새로고침하면 입력한 내용은 바로 사라져.</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ───── 결과 화면 ───── -->
+  <section id="resultView" class="view" hidden>
+    <button id="backBtn" class="back" type="button">← 다시 판독</button>
+    <div id="resultBody"></div>
+    <div class="share-wrap">
+      <button id="saveCard" class="btn primary big" type="button">인스타 스토리 · 카톡 공유 카드 저장</button>
+      <div class="row2">
+        <button id="copyText" class="btn soft" type="button">결과 텍스트 복사</button>
+        <button id="againBtn" class="btn ghost" type="button">다른 대화 판독</button>
+      </div>
+      <p class="hint center">1080×1920 스토리 사이즈 · <b>VFORGE 톡시그널</b> 워터마크 자동</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-brand"><b>VFORGE</b><span>만의 오리지널 도구</span></div>
+    <p class="foot-desc">톡시그널은 VFORGE가 직접 만든 카톡 시그널 판독 도구야. 대화 내용은 어디에도 저장·전송되지 않아.</p>
+    <div class="foot-links">
+      <a href="https://vforge-kr.netlify.app" target="_blank" rel="noopener">VFORGE 홈페이지 ↗</a>
+      <a href="https://vforge-trip.vercel.app" target="_blank" rel="noopener">여행비 맞춤 코스 세팅기 ↗</a>
+    </div>
+
+    <div class="date-box">
+      <h3>둘이 떠나는 기념일 여행 준비 중이면</h3>
+      <p class="sub">VFORGE가 직접 써본 클룩 티켓만 골라봤어.</p>
+      <a class="klk" href="https://www.klook.com/ko/activity/70672-shibuya-sky-tokyo/?aid=147606" target="_blank" rel="noopener sponsored">도쿄 시부야 스카이 전망대 <em>도쿄 · ↗</em></a>
+      <a class="klk" href="https://www.klook.com/ko/activity/46604-universal-studios-japan-e-ticket-osaka-qr-code-direct-entry/?aid=147606" target="_blank" rel="noopener sponsored">유니버설 스튜디오 재팬 1일권 <em>오사카 · ↗</em></a>
+      <a class="klk" href="https://www.klook.com/ko/activity/1421-churaumi-aquarium-okinawa/?aid=147606" target="_blank" rel="noopener sponsored">오키나와 츄라우미 수족관 <em>오키나와 · ↗</em></a>
+      <p class="disclosure">이 링크는 클룩 파트너스 활동의 일환으로, 구매 시 VFORGE에 일정액의 수수료가 지급될 수 있습니다. 예약 가격은 동일합니다.</p>
+    </div>
+
+    <p class="disc">※ 톡시그널은 재미로 보는 통계 판독이야. 사람 마음은 직접 물어보는 게 제일 정확해. 입력한 대화는 서버로 전송·저장되지 않고 브라우저에서만 분석돼.</p>
+  </div>
+</footer>
+
+<!-- 결과 카드 모달 -->
+<div id="cardModal" class="modal" hidden role="dialog" aria-modal="true" aria-label="결과 카드 이미지">
+  <div class="modal-card">
+    <div class="modal-head"><b>결과 카드 완성</b><button id="modalClose" class="x" type="button" aria-label="닫기">✕</button></div>
+    <div class="modal-img"><img id="cardImg" alt="VFORGE 톡시그널 판독 결과 카드"></div>
+    <p class="hint">저장이 안 됐으면 이미지를 길게 눌러 저장하거나, 아래 <b>이미지 저장</b>을 눌러줘.</p>
+    <div class="row2">
+      <a id="cardDownload" class="btn primary" download="vforge-톡시그널-카드.png">이미지 저장</a>
+      <button id="cardShare" class="btn soft" type="button" hidden>공유하기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./engine.js"></script>
+<script src="./samples.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TS = window.TalkSignal;
+  var S = window.TALK_SAMPLES;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { mode: 'conv', ctx: 'none', result: null, cardBlob: null, cardBlobUrl: null };
+  var SITE = 'https://vforge-signal.vercel.app';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* ── toast ── */
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('is-on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2200);
+  }
+
+  /* ── clipboard ── */
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) cb(); else toast('복사가 안 됐어. 직접 길게 눌러서 복사해줘.');
+  }
+  function copyText(text, okMsg) {
+    var done = function () { toast(okMsg || '복사했어!'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  }
+
+  /* ── mode tabs ── */
+  function setMode(m) {
+    state.mode = m;
+    var btns = document.querySelectorAll('.seg-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-mode') === m;
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    $('paneConv').hidden = m !== 'conv';
+    $('paneSingle').hidden = m !== 'single';
+  }
+  $('tabConv').addEventListener('click', function () { setMode('conv'); });
+  $('tabSingle').addEventListener('click', function () { setMode('single'); });
+
+  /* ── samples ── */
+  var sampleList = $('sampleList');
+  S.conv.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sample';
+    b.innerHTML = '<span class="s-idx">0' + (i + 1) + '</span><span class="s-txt"><b>' + esc(s.title) + '</b><span>' + esc(s.sub) + '</span></span><span class="s-arrow" aria-hidden="true">→</span>';
+    b.addEventListener('click', function () {
+      setMode('conv');
+      $('convInput').value = s.text;
+      $('convChoice').hidden = true;
+      runConversation();
+    });
+    sampleList.appendChild(b);
+  });
+
+  var exWrap = $('singleExamples');
+  S.single.forEach(function (t) {
+    var c = document.createElement('button');
+    c.type = 'button'; c.className = 'chip'; c.textContent = t;
+    c.addEventListener('click', function () { $('singleInput').value = t; $('singleInput').focus(); });
+    exWrap.appendChild(c);
+  });
+
+  $('ctxChips').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    state.ctx = b.getAttribute('data-ctx');
+    var all = this.querySelectorAll('.chip');
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-on', all[i] === b);
+  });
+
+  /* ── run ── */
+  function runConversation() {
+    var raw = $('convInput').value;
+    if (!raw.trim()) { toast('판독할 대화를 먼저 붙여넣어 줘'); $('convInput').focus(); return; }
+    var parsed = TS.parseConversation(raw);
+    if (!parsed.messages.length) { toast('대화를 읽지 못했어. 형식을 확인해 줘'); return; }
+    if (TS.needsSpeakerChoice(parsed)) { showChoice(parsed); return; }
+    $('convChoice').hidden = true;
+    finish(TS.analyzeConversation(raw));
+  }
+  function showChoice(parsed) {
+    var wrap = $('convChoiceChips'); wrap.innerHTML = '';
+    parsed.names.slice(0, 5).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = n;
+      b.addEventListener('click', function () {
+        $('convChoice').hidden = true;
+        finish(TS.analyzeConversation($('convInput').value, { meName: n }));
+      });
+      wrap.appendChild(b);
+    });
+    $('convChoice').hidden = false;
+    toast("'나'를 한 번만 골라줘");
+  }
+  function runSingle() {
+    var m = $('singleInput').value;
+    if (!m.trim()) { toast('상대가 보낸 한 마디를 적어줘'); $('singleInput').focus(); return; }
+    finish(TS.analyzeSingle(m, state.ctx, $('ctxInput').value));
+  }
+
+  $('convRun').addEventListener('click', runConversation);
+  $('singleRun').addEventListener('click', runSingle);
+  $('convClear').addEventListener('click', function () {
+    $('convInput').value = ''; $('convChoice').hidden = true; $('convInput').focus();
+  });
+  $('convInput').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runConversation();
+  });
+  $('singleInput').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSingle();
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runSingle(); }
+  });
+
+  function finish(r) {
+    if (!r || r.error) { toast('판독에 실패했어. 입력을 조금 더 확인해 줘'); return; }
+    state.result = r;
+    renderResult(r);
+    $('inputView').hidden = true;
+    $('resultView').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function backToInput() {
+    $('resultView').hidden = true;
+    $('inputView').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  $('backBtn').addEventListener('click', backToInput);
+  $('againBtn').addEventListener('click', function () { backToInput(); $('convInput').focus(); });
+  $('brandHome').addEventListener('click', function () {
+    if (!$('resultView').hidden) backToInput();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ── render ── */
+  function renderResult(r) {
+    var C = 2 * Math.PI * 84;
+    var single = r.mode === 'single';
+    var h = '';
+
+    h += '<div class="result-hero" style="--tone:' + esc(r.typeTone) + '">';
+    h += '<p class="kicker2">' + (single ? '한 마디 판독 결과' : '카톡 대화 판독 결과') + '</p>';
+    h += '<div class="gauge" role="img" aria-label="' + esc(r.scoreLabel) + ' ' + r.score + '%">';
+    h += '<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5c7a"/><stop offset="1" stop-color="#ff9a5b"/></linearGradient></defs>';
+    h += '<circle class="trk" cx="100" cy="100" r="84" fill="none" stroke-width="14"/>';
+    h += '<circle class="bar" id="gaugeBar" cx="100" cy="100" r="84" fill="none" stroke="url(#ringGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/>';
+    h += '</svg>';
+    h += '<div class="gauge-center"><div class="gauge-num"><span id="countNum">0</span><small>%</small></div><div class="gauge-label">' + esc(r.scoreLabel) + '</div></div>';
+    h += '</div>';
+    h += '<div class="type-badge"><span class="em" aria-hidden="true">' + esc(r.typeEmoji) + '</span><span>' + esc(r.typeName) + '</span></div>';
+
+    if (single) {
+      h += '<div class="quote-box">';
+      h += '<div class="ql">상대가 보낸 한 마디' + (r.ctxLabel && r.ctxLabel !== '그냥' ? ' · ' + esc(r.ctxLabel) : '') + '</div>';
+      h += '<p>“' + esc(r.quote) + '”</p>';
+      h += '<div class="tr"><small>속마음 번역</small>' + esc(r.translation) + '</div>';
+      h += '</div>';
+    }
+
+    h += '<p class="verdict">' + esc(r.verdict) + '</p>';
+    h += '<p class="type-desc">' + esc(r.typeDesc) + '</p>';
+    h += '<div class="mini-stats">';
+    r.stats.forEach(function (s) {
+      h += '<div><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
+    });
+    h += '</div>';
+    h += '</div>';
+
+    // 근거
+    h += '<div class="card">';
+    h += '<h3 class="card-title">왜 이렇게 나왔냐면 <small>' + (single ? '한 마디에서 읽은 근거' : '입력한 대화에서 뽑은 근거 3') + '</small></h3>';
+    r.evidences.forEach(function (e, i) {
+      h += '<div class="ev"><span class="ev-i">0' + (i + 1) + '</span><div>';
+      h += '<div class="ev-kv"><span class="ev-k">' + esc(e.k) + '</span><span class="ev-v">' + esc(e.v) + '</span></div>';
+      h += '<p class="ev-d">' + esc(e.d) + '</p>';
+      h += '</div></div>';
+    });
+    h += '</div>';
+
+    // 답장 추천
+    h += '<div class="card">';
+    h += '<h3 class="card-title">바로 복붙할 다음 답장 <small>복사 눌러서 카톡에 붙여넣기</small></h3>';
+    h += '<div class="replies">';
+    r.replies.forEach(function (x, i) {
+      h += '<div class="reply"><p>' + esc(x) + '</p><button type="button" class="cp" data-copy="' + i + '">복사</button></div>';
+    });
+    h += '</div></div>';
+
+    $('resultBody').innerHTML = h;
+
+    // gauge + count-up
+    var bar = $('gaugeBar');
+    var num = $('countNum');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (bar) bar.style.strokeDashoffset = (C * (1 - r.score / 100)).toFixed(1);
+      });
+    });
+    var t0 = null, dur = 900;
+    function tick(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      if (num) num.textContent = String(Math.round(r.score * eased));
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    $('resultBody').onclick = function (e) {
+      var b = e.target.closest('.cp'); if (!b) return;
+      var idx = +b.getAttribute('data-copy');
+      copyText(r.replies[idx], '답장 복사됐어! 카톡에 붙여넣어 봐');
+    };
+  }
+
+  /* ── 공유 텍스트 ── */
+  $('copyText').addEventListener('click', function () {
+    if (!state.result) return;
+    var url = (location.protocol === 'http:' || location.protocol === 'https:') ? location.origin : SITE;
+    copyText(TS.buildShareText(state.result, url), '결과 텍스트 복사 완료!');
+  });
+
+  /* ── 결과 카드 캔버스 ── */
+  var FONT = '"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+
+  function rr(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function wrapLines(g, text, maxW) {
+    var out = [];
+    var PUNCT = '.,!?~…%)]}」』”’';
+    var paras = String(text).split('\n');
+    for (var p = 0; p < paras.length; p++) {
+      var line = '';
+      var chars = Array.from(paras[p]);
+      for (var i = 0; i < chars.length; i++) {
+        var ch = chars[i];
+        var test = line + ch;
+        if (g.measureText(test).width > maxW && line.length > 0) {
+          if (PUNCT.indexOf(ch) !== -1) { out.push(test); line = ''; continue; }
+          out.push(line);
+          line = ch === ' ' ? '' : ch;
+        } else {
+          line = test;
+        }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  function drawCenteredLines(g, lines, cx, y, lh) {
+    for (var i = 0; i < lines.length; i++) {
+      g.fillText(lines[i], cx, y + i * lh);
+    }
+    return y + lines.length * lh;
+  }
+  function fitText(g, text, maxW) {
+    if (g.measureText(text).width <= maxW) return text;
+    var chars = Array.from(text);
+    while (chars.length > 1 && g.measureText(chars.join('') + '…').width > maxW) chars.pop();
+    return chars.join('') + '…';
+  }
+
+  async function buildCard(r) {
+    if (document.fonts && document.fonts.ready) {
+      try {
+        await document.fonts.ready;
+        await document.fonts.load('800 60px "Pretendard Variable"', '톡시그널 호감도');
+        await document.fonts.load('700 40px "Pretendard Variable"', '톡시그널 호감도');
+        await document.fonts.load('600 34px "Pretendard Variable"', '톡시그널 호감도');
+      } catch (e) {}
+    }
+    var W = 1080, H = 1920;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    var F = FONT;
+    var single = r.mode === 'single';
+    var tone = r.typeTone || '#ff5c7a';
+
+    // 배경
+    var bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0b0811'); bg.addColorStop(.5, '#130c19'); bg.addColorStop(1, '#0c0812');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var rg = g.createRadialGradient(930, 140, 0, 930, 140, 760);
+    rg.addColorStop(0, 'rgba(255,92,122,.40)'); rg.addColorStop(.5, 'rgba(255,92,122,.10)'); rg.addColorStop(1, 'rgba(255,92,122,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    var rg2 = g.createRadialGradient(110, 1720, 0, 110, 1720, 720);
+    rg2.addColorStop(0, 'rgba(255,138,91,.22)'); rg2.addColorStop(1, 'rgba(255,138,91,0)');
+    g.fillStyle = rg2; g.fillRect(0, 0, W, H);
+
+    // 미세 그리드
+    g.strokeStyle = 'rgba(255,255,255,.022)'; g.lineWidth = 2;
+    for (var gx = 0; gx < W; gx += 72) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, H); g.stroke(); }
+    for (var gy = 0; gy < H; gy += 72) { g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke(); }
+
+    // 프레임
+    rr(g, 44, 44, W - 88, H - 88, 46); g.strokeStyle = 'rgba(255,255,255,.11)'; g.lineWidth = 2; g.stroke();
+
+    // 헤더
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = '#ffffff'; g.font = '800 46px ' + F; g.fillText('VFORGE', 92, 152);
+    var vw = g.measureText('VFORGE').width;
+    g.fillStyle = tone; g.beginPath(); g.arc(92 + vw + 28, 135, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.font = '800 46px ' + F; g.fillText('톡시그널', 92 + vw + 50, 152);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '600 26px ' + F;
+    g.fillText('vforge-signal.vercel.app', W - 92, 149);
+    g.textAlign = 'left';
+
+    // 라벨
+    g.fillStyle = '#ff8fa3'; g.font = '800 30px ' + F;
+    g.fillText(single ? '한 마디 판독 결과' : '카톡 대화 판독 결과', 92, 272);
+
+    // 게이지
+    var cx = 540, cy = 560, rad = 174;
+    g.lineWidth = 27; g.lineCap = 'butt'; g.strokeStyle = 'rgba(255,255,255,.085)';
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
+    var gr = g.createLinearGradient(cx - rad, cy - rad, cx + rad, cy + rad);
+    gr.addColorStop(0, '#ff5c7a'); gr.addColorStop(1, '#ff9a5b');
+    g.strokeStyle = gr; g.lineWidth = 27; g.lineCap = 'round';
+    if (r.score > 0) {
+      g.beginPath(); g.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (r.score / 100)); g.stroke();
+    }
+    g.lineCap = 'butt';
+    g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = '800 136px ' + F;
+    g.fillText(r.score + '%', cx, 598);
+    g.fillStyle = 'rgba(255,255,255,.62)'; g.font = '700 32px ' + F;
+    g.fillText(single ? '진심 지수' : '호감도', cx, 664);
+
+    // 유형 배지
+    g.font = '800 54px ' + F;
+    var badgeText = '♥  ' + r.typeName;
+    var bw = g.measureText(badgeText).width;
+    var pillW = Math.min(W - 150, bw + 112);
+    var pillX = (W - pillW) / 2, pillY = 746, pillH = 98;
+    rr(g, pillX, pillY, pillW, pillH, 49);
+    g.fillStyle = 'rgba(255,255,255,.085)'; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 2; g.stroke();
+    var hw = g.measureText('♥').width;
+    var startX = (W - bw) / 2;
+    g.textAlign = 'left';
+    g.fillStyle = tone; g.fillText('♥', startX, pillY + 66);
+    g.fillStyle = '#ffffff'; g.fillText('  ' + r.typeName, startX + hw, pillY + 66);
+
+    g.textAlign = 'center';
+    var boxY = 1136, boxH = 112;
+
+    if (single) {
+      var sy = 884;
+      // 인용구
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '700 26px ' + F;
+      g.fillText('상대가 보낸 한 마디', cx, sy); sy += 46;
+      g.fillStyle = '#ffffff'; g.font = '800 42px ' + F;
+      var qLines = wrapLines(g, r.quote, 860).slice(0, 2);
+      drawCenteredLines(g, qLines, cx, sy, 50); sy += qLines.length * 50 + 10;
+      // 속마음 번역
+      g.fillStyle = '#ff8fa3'; g.font = '800 26px ' + F;
+      g.fillText('속마음 번역', cx, sy); sy += 40;
+      g.fillStyle = '#f2e8ee'; g.font = '600 33px ' + F;
+      var tLines = wrapLines(g, r.translation, 900).slice(0, 2);
+      drawCenteredLines(g, tLines, cx, sy, 46); sy += tLines.length * 46 + 12;
+      // 팩폭
+      g.fillStyle = '#ff8fa3'; g.font = '800 26px ' + F;
+      g.fillText('팩폭 한 줄', cx, sy); sy += 40;
+      g.fillStyle = '#ffffff'; g.font = '800 36px ' + F;
+      var vLines = wrapLines(g, r.verdict, 900).slice(0, 2);
+      drawCenteredLines(g, vLines, cx, sy, 48); sy += vLines.length * 48 + 14;
+      boxY = Math.min(Math.max(sy, 1220), 1350);
+    } else {
+      g.fillStyle = '#ffffff'; g.font = '800 44px ' + F;
+      var vLines2 = wrapLines(g, r.verdict, 880).slice(0, 3);
+      drawCenteredLines(g, vLines2, cx, 915, 62);
+      boxY = 1136;
+    }
+
+    // 스탯 박스 3개
+    var boxW = (W - 184 - 40) / 3;
+    for (var s = 0; s < 3; s++) {
+      var bx = 92 + s * (boxW + 20);
+      rr(g, bx, boxY, boxW, boxH, 24);
+      g.fillStyle = 'rgba(0,0,0,.32)'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; g.stroke();
+      var st = r.stats[s] || { k: '', v: '' };
+      g.fillStyle = '#ffffff'; g.font = '800 36px ' + F;
+      g.fillText(fitText(g, st.v, boxW - 28), bx + boxW / 2, boxY + 56);
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = '700 24px ' + F;
+      g.fillText(fitText(g, st.k, boxW - 28), bx + boxW / 2, boxY + 92);
+    }
+
+    // 근거
+    var titleY = boxY + boxH + 52;
+    g.textAlign = 'left';
+    g.fillStyle = '#ff8fa3'; g.font = '800 27px ' + F;
+    g.fillText('이렇게 읽었어요', 92, titleY);
+    var evY = titleY + 36;
+    var maxEv = single ? (boxY > 1300 ? 1 : 2) : 3;
+    var dLimit = single ? 1 : 2;
+    for (var e = 0; e < Math.min(maxEv, r.evidences.length); e++) {
+      if (evY + 54 > 1690) break;
+      var ev = r.evidences[e];
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '700 25px ' + F;
+      g.fillText(ev.k, 92, evY);
+      var kw = g.measureText(ev.k).width;
+      g.fillStyle = '#ffffff'; g.font = '800 32px ' + F;
+      g.fillText(fitText(g, ev.v, 880 - kw - 16), 92 + kw + 16, evY);
+      evY += 36;
+      g.fillStyle = 'rgba(255,255,255,.72)'; g.font = '600 26px ' + F;
+      var dLines = wrapLines(g, ev.d, 890).slice(0, dLimit);
+      for (var dl = 0; dl < dLines.length; dl++) {
+        g.fillText(dLines[dl], 92, evY);
+        evY += 36;
+      }
+      evY += 10;
+    }
+
+    // 푸터
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(92, 1706); g.lineTo(W - 92, 1706); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff'; g.font = '800 40px ' + F;
+    g.fillText('내 카톡도 판독해보기 →', cx, 1768);
+    g.fillStyle = '#ff8fa3'; g.font = '700 30px ' + F;
+    g.fillText('vforge-signal.vercel.app', cx, 1814);
+    g.fillStyle = 'rgba(255,255,255,.38)'; g.font = '600 23px ' + F;
+    g.fillText('VFORGE 톡시그널 · 대화는 서버로 전송되지 않고 브라우저에서만 분석', cx, 1854);
+
+    return new Promise(function (resolve) { c.toBlob(function (b) { resolve(b); }, 'image/png'); });
+  }
+
+  function openCardModal(blob) {
+    if (state.cardBlobUrl) { try { URL.revokeObjectURL(state.cardBlobUrl); } catch (e) {} }
+    state.cardBlob = blob;
+    state.cardBlobUrl = URL.createObjectURL(blob);
+    $('cardImg').src = state.cardBlobUrl;
+    var dl = $('cardDownload');
+    dl.href = state.cardBlobUrl;
+    dl.setAttribute('download', 'vforge-톡시그널-카드-' + state.result.score + '.png');
+    var shareBtn = $('cardShare');
+    try {
+      var file = new File([blob], 'vforge-톡시그널-카드.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        shareBtn.hidden = false;
+        shareBtn.onclick = function () { navigator.share({ files: [file], title: 'VFORGE 톡시그널', text: '내 카톡 시그널 판독 결과 — 호감도 ' + state.result.score + '% · ' + state.result.typeName }).catch(function () {}); };
+      } else { shareBtn.hidden = true; }
+    } catch (e) { shareBtn.hidden = true; }
+    $('cardModal').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeCardModal() {
+    $('cardModal').hidden = true;
+    document.body.style.overflow = '';
+  }
+  $('modalClose').addEventListener('click', closeCardModal);
+  $('cardModal').addEventListener('click', function (e) { if (e.target === $('cardModal')) closeCardModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('cardModal').hidden) closeCardModal();
+  });
+
+  var saveBusy = false;
+  $('saveCard').addEventListener('click', async function () {
+    if (!state.result || saveBusy) return;
+    saveBusy = true;
+    var btn = $('saveCard');
+    var oldLabel = btn.textContent;
+    btn.textContent = '카드 만드는 중…';
+    btn.disabled = true;
+    try {
+      var blob = await buildCard(state.result);
+      if (!blob) throw new Error('no blob');
+      openCardModal(blob);
+      // 원클릭 저장: 자동으로 다운로드 트리거
+      var a = document.createElement('a');
+      a.href = state.cardBlobUrl;
+      a.download = 'vforge-톡시그널-카드-' + state.result.score + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('결과 카드 저장 시작! 안 되면 이미지를 길게 눌러 저장해');
+    } catch (err) {
+      toast('카드를 만들지 못했어. 다시 한 번 눌러줘');
+    } finally {
+      saveBusy = false; btn.disabled = false; btn.textContent = oldLabel;
+    }
+  });
+
+  // 초기 상태
+  setMode('conv');
+})();
+</script>
+</body>
+</html>
