@@ -6,6 +6,12 @@
 <title>VFORGE 톡시그널 — 카톡 썸·연애 시그널 판독기</title>
 <meta name="description" content="카톡 대화 붙여넣고 3초 만에 호감도·밀당 지수·관계 유형·다음 답장까지 판독. 대화는 서버로 전송되지 않고 내 브라우저 안에서만 분석해요. VFORGE 만의 무료 도구.">
 <meta name="theme-color" content="#0b0810">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="톡시그널">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VFORGE 톡시그널">
 <meta property="og:title" content="VFORGE 톡시그널 — 카톡 시그널 판독기">
@@ -934,6 +940,14 @@ button{cursor:pointer}
   // 초기 상태
   setMode('conv');
 })();
+</script>
+<script>
+/* PWA: 홈 화면 설치·오프라인 캐시 (안드로이드 앱 WebView 에서도 동작) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
